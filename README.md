@@ -9,14 +9,28 @@ Fix for **MediaTek MT7925 / Filogic 360** Bluetooth on Linux (Fedora, Arch, Ubun
 Both are fixable without patching the kernel.
 
 ```
-Symptoms:  choppy / stuttering Bluetooth audio, random disconnects
+Symptoms:  choppy / stuttering Bluetooth audio, random disconnects, audio cut
            "Missing completion reports for packet ... Bluetooth adapter firmware bug?"
            "ACL packet for unknown connection handle" in dmesg
+           headphones connected but no sound / sound keeps breaking up
 Chip:      MediaTek MT7925 (PCI 14c3:7925, USB BT 0e8d:e111)
 Stack:     BlueZ 5.7x+ / PipeWire / WirePlumber on systemd distros
 Tested on: ThinkPad E14 Gen 8, Fedora 45, kernel 7.3.6, BlueZ 5.88,
            PipeWire 1.6.12, WirePlumber 0.5.19, ALT Buds (AAC + SBC-XQ)
 ```
+
+<details>
+<summary>Common search queries this page answers</summary>
+
+- MediaTek MT7925 Bluetooth audio stutter / crackling / cutting out Linux
+- MT7925 bluetooth headphones keep disconnecting Fedora
+- “Missing completion reports for packet” Bluetooth adapter firmware bug
+- Bluetooth earbuds won't auto-connect Linux, must connect manually
+- PipeWire Bluetooth audio stuttering fix / change Bluetooth codec to SBC-XQ
+- thinkpad bluetooth audio choppy
+- MT7925 vs RTL8852BE Bluetooth audio dropout
+
+</details>
 
 ## TL;DR
 
