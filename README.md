@@ -1,0 +1,127 @@
+# MT7925 Bluetooth audio fix (Linux)
+
+Fix for **MediaTek MT7925 / Filogic 360** Bluetooth on Linux (Fedora, Arch, Ubuntu, …):
+
+1. Earbuds/headset **do not auto-connect** — you reconnect by hand every time.
+2. Once connected, audio **stutters or cuts out** (`xyz dash xyz dash`), sometimes
+   dropping the connection entirely.
+
+Both are fixable without patching the kernel.
+
+```
+Symptoms:  choppy / stuttering Bluetooth audio, random disconnects
+           "Missing completion reports for packet ... Bluetooth adapter firmware bug?"
+           "ACL packet for unknown connection handle" in dmesg
+Chip:      MediaTek MT7925 (PCI 14c3:7925, USB BT 0e8d:e111)
+Stack:     BlueZ 5.7x+ / PipeWire / WirePlumber on systemd distros
+Tested on: ThinkPad E14 Gen 8, Fedora 45, kernel 7.3.6, BlueZ 5.88,
+           PipeWire 1.6.12, WirePlumber 0.5.19, ALT Buds (AAC + SBC-XQ)
+```
+
+## TL;DR
+
+```bash
+# 1. Force SBC-XQ and stop the AAC packet loss
+mkdir -p ~/.config/wireplumber/wireplumber.conf.d
+cp fix/51-bluez-sbcxq.conf ~/.config/wireplumber/wireplumber.conf.d/
+systemctl --user restart wireplumber pipewire pipewire-pulse
+
+# 2. Auto-connect trusted devices on login
+install -Dm755 fix/bt-autoconnect.sh ~/.local/bin/bt-autoconnect.sh
+install -Dm644 fix/bt-autoconnect.service ~/.config/systemd/user/bt-autoconnect.service
+systemctl --user daemon-reload
+systemctl --user enable --now bt-autoconnect.service
+```
+
+Reconnect the headset once after restarting the audio stack — the A2DP endpoint
+is re-registered and the first connect after that is what picks up the new config.
+
+## Why it breaks
+
+### Stuttering audio: AAC on MT7925
+
+PipeWire logs this while the audio cuts out:
+
+```
+spa.bluez5.sink.media: Missing completion reports for packet (0 suppressed): Bluetooth adapter firmware bug?
+spa.bluez5.sink.media: connection (/org/bluez/hci0/dev_XX/fd0) terminated unexpectedly
+pw.node: (bluez_output.XX.1-106) running -> error (Received error event)
+```
+
+The controller stops returning transmit-completion events for A2DP packets, so
+the host runs out of credits, the buffer underruns, and you hear the stutter.
+The same "missing completion reports" pattern is reported on other combo chips
+(Realtek RTL8852BE) — it is the firmware/controller path, not your headphones.
+
+SBC-XQ runs at a comfortable bitrate without triggering it. That is why the
+config pins `bluez5.codecs = [ sbc_xq msbc cvsd ]`:
+
+| Profile | Codec | Status on MT7925 |
+| --- | --- | --- |
+| A2DP Sink (AAC) | AAC | stutters / drops |
+| A2DP Sink (SBC-XQ) | SBC-XQ | stable |
+| Headset Head Unit | mSBC / CVSD | works (mic kept) |
+
+Keeping `msbc`/`cvsd` in the list matters: if you only allow `sbc_xq`, the
+headset **mic disappears** and call apps have no input device.
+
+### Not auto-connecting
+
+BlueZ's policy plugin only reconnects after a *link loss*, and the adapter
+comes up **not connectable**, so the headset cannot page the host back:
+
+```bash
+$ busctl --system get-property org.bluez /org/bluez/hci0 org.bluez.Adapter1 Connectable
+b false
+```
+
+`bt-autoconnect.sh` handles this from the host side: on login it walks the
+paired devices and connects the trusted ones, with retries.
+
+## Verify it worked
+
+```bash
+# Codec should be sbc_xq, not aac
+pw-dump | grep -o '"api.bluez5.codec"[^,]*'
+
+# Should be quiet during playback
+journalctl --user -f | grep -Ei 'missing completion|terminated unexpectedly'
+```
+
+## If it still stutters
+
+- **Wi-Fi coexistence.** MT7925 shares one radio between Wi-Fi and Bluetooth.
+  On 2.4 GHz or a congested 5 GHz channel, Bluetooth gets starved. Move Wi-Fi to
+  a clean 5 GHz channel, or test with Wi-Fi off.
+- **Distance / obstacles.** Below about -75 dBm RSSI, packet loss returns
+  regardless of codec: `bluetoothctl info <MAC> | grep RSSI`.
+- **Try plain SBC.** Some buds implement SBC-XQ badly; use `sbc` instead of
+  `sbc_xq` in the config and restart the audio stack.
+- **Firmware.** Update `linux-firmware`; MT7925 Bluetooth firmware is still
+  moving. On Fedora: `sudo dnf upgrade linux-firmware`.
+- **Disable LE-side pairing clutter.** If you see `ACL packet for unknown
+  connection handle` spam, it is usually a stale LE link from another phone;
+  it is cosmetic unless audio drops at the same moment.
+
+## Files
+
+| File | Purpose |
+| --- | --- |
+| `fix/51-bluez-sbcxq.conf` | WirePlumber: pin A2DP to SBC-XQ, keep HFP mic |
+| `fix/bt-autoconnect.sh` | Connect trusted paired devices on login |
+| `fix/bt-autoconnect.service` | systemd --user unit for the script |
+
+## Tested / not tested
+
+Verified on the machine above: AAC produced the `Missing completion reports`
+errors during real use (several times in one session), and SBC-XQ played 20s of
+continuous audio with **zero** errors; HFP mSBC profile switches and gives a
+working mic.
+
+Not a guaranteed repro: a clean 90-second AAC run sometimes passes with no
+errors. The failure is intermittent — it shows up under load and Wi-Fi
+coexistence. Treat SBC-XQ as the reliable path, not a universal law.
+
+## License
+
+MIT

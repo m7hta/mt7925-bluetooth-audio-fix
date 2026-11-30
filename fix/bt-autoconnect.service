@@ -1,0 +1,15 @@
+[Unit]
+Description=Auto-connect trusted Bluetooth audio devices
+Documentation=https://github.com/m7hta/mt7925-bluetooth-audio-fix
+After=bluetooth.service
+Wants=bluetooth.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# Waits for the controller to power on, then connects trusted paired devices.
+ExecStart=%h/.local/bin/bt-autoconnect.sh
+Restart=no
+
+[Install]
+WantedBy=default.target
