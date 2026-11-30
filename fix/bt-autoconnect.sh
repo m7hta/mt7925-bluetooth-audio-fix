@@ -28,7 +28,7 @@ connect_device() {
     if ! bluetoothctl info "$addr" 2>/dev/null | grep -q "Trusted: yes"; then
         return 0
     fi
-    for attempt in 1 2 3 4 5; do
+    for _ in 1 2 3 4 5; do
         bluetoothctl connect "$addr" >/dev/null 2>&1
         sleep 2
         if bluetoothctl info "$addr" 2>/dev/null | grep -q "Connected: yes"; then

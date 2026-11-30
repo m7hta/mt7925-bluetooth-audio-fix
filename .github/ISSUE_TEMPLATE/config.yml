@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Read the troubleshooting section first
+    url: https://github.com/m7hta/mt7925-bluetooth-audio-fix#if-it-still-stutters
+    about: Wi-Fi coexistence, RSSI, plain SBC fallback and firmware updates are covered there.
+  - name: Upstream PipeWire Bluetooth docs
+    url: https://docs.pipewire.org/page_man_pipewire_1.html
+    about: Reference for codec and profile options.

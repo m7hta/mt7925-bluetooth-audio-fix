@@ -1,0 +1,133 @@
+name: Bug report / still stuttering
+description: Report audio stutter, dropouts, or auto-connect failures that this fix did not resolve
+title: "[bug] <headset> on <distro> — <one-line symptom>"
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. This repo fixes MT7925 Bluetooth audio by pinning
+        A2DP to SBC-XQ and auto-connecting trusted devices at login.
+
+        Please run the diagnostic block below and paste the output. Without it,
+        the report is hard to act on — the failing codec, firmware version and
+        Wi-Fi coexistence state are what separate "config not applied" from
+        "genuinely broken controller".
+
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: Preflight
+      description: Confirm these before filing
+      options:
+        - label: I applied `fix/51-bluez-sbcxq.conf` and restarted the audio stack
+          required: true
+        - label: I reconnected the headset once after restarting (A2DP endpoints are re-registered)
+          required: true
+        - label: I searched existing issues for my headset model and distro
+          required: true
+
+  - type: dropdown
+    id: symptom
+    attributes:
+      label: What is broken?
+      multiple: true
+      options:
+        - Audio stutters / cuts in and out
+        - Audio drops completely but device stays connected
+        - Device disconnects randomly
+        - Will not auto-connect, must connect manually
+        - Microphone missing / calls have no input
+        - A2DP profile unavailable (headset mode only)
+        - Something else (describe below)
+
+  - type: input
+    id: headset
+    attributes:
+      label: Headset model
+      placeholder: "e.g. ALT Buds, Sony WH-1000XM4, boAt Airdopes 141"
+    validations:
+      required: true
+
+  - type: input
+    id: chip
+    attributes:
+      label: Bluetooth chipset
+      description: "`lspci -nn | grep -i -E 'media|network'` and `lsusb | grep -i bluetooth`"
+      placeholder: "e.g. MT7925 (14c3:7925), USB BT 0e8d:e111"
+    validations:
+      required: true
+
+  - type: input
+    id: distro
+    attributes:
+      label: Distro and version
+      placeholder: "e.g. Fedora 45, Arch rolling, Ubuntu 24.04"
+    validations:
+      required: true
+
+  - type: textarea
+    id: versions
+    attributes:
+      label: Stack versions
+      description: "Paste the output of the command below"
+      render: shell
+      value: |
+        $ uname -r
+        $ bluetoothctl --version
+        $ pipewire --version
+        $ wireplumber --version
+        $ rpm -q linux-firmware 2>/dev/null || dpkg -l linux-firmware 2>/dev/null | tail -1
+    validations:
+      required: true
+
+  - type: textarea
+    id: codec
+    attributes:
+      label: Active codec and profile
+      description: "Paste the output of the command below. `sbc_xq` means the config applied; `aac` means it did not."
+      render: shell
+      value: |
+        $ pw-dump | grep -o '"api.bluez5.codec"[^,]*'
+        $ pactl list cards | grep -A20 "bluez_card" | grep -E "Active Profile|a2dp|headset"
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Audio logs during the failure
+      description: "Start `journalctl --user -f | grep -Ei 'bluez|pipewire|wireplumber'` before reproducing, then paste it here"
+      render: shell
+    validations:
+      required: true
+
+  - type: textarea
+    id: rssi
+    attributes:
+      label: Signal strength and Wi-Fi coexistence
+      description: "Paste the output. Below about -75 dBm packet loss returns regardless of codec, and MT7925 shares one radio between Wi-Fi and Bluetooth."
+      render: shell
+      value: |
+        $ bluetoothctl info <MAC> | grep -E "RSSI|Connected"
+        $ iw dev | grep -E "ssid|freq|channel"
+        $ iw dev wlan0 get power_save
+    validations:
+      required: true
+
+  - type: textarea
+    id: dmesg
+    attributes:
+      label: Kernel Bluetooth messages
+      description: "`journalctl -k -b | grep -iE 'bluetooth|btusb|hci0' | tail -50`"
+      render: shell
+    validations:
+      required: true
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: What you already tried, other Bluetooth devices connected, whether Wi-Fi was on, etc.
+    validations:
+      required: false

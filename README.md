@@ -136,6 +136,16 @@ Not a guaranteed repro: a clean 90-second AAC run sometimes passes with no
 errors. The failure is intermittent — it shows up under load and Wi-Fi
 coexistence. Treat SBC-XQ as the reliable path, not a universal law.
 
+## Did this fix it for you?
+
+- **Still stuttering?** [Open a bug report](https://github.com/m7hta/mt7925-bluetooth-audio-fix/issues/new?template=bug_report.yml).
+  The form asks for codec state, firmware version, RSSI and Wi-Fi band — those are
+  what tell "config not applied" apart from "controller genuinely broken".
+- **Working?** [Add your setup](https://github.com/m7hta/mt7925-bluetooth-audio-fix/issues/new?template=working_config.yml).
+  A confirmed laptop + headset pair is the most useful thing you can contribute:
+  it lets the next person match their hardware.
+- Found a better fix? Pull requests are welcome; `shellcheck` runs in CI.
+
 ## License
 
 MIT

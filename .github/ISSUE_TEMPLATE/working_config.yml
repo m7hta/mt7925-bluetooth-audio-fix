@@ -1,0 +1,81 @@
+name: It works — add my setup
+description: Confirm the fix works on your hardware so others can match their device
+title: "[working] <headset> on <distro>"
+labels: ["working-config"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Reports like this are the most useful thing you can add. They tell the
+        next person with the same laptop or headset that the fix applies to them.
+
+        Only fill this in if audio actually played cleanly — please do not
+        report success from "it connected".
+
+  - type: input
+    id: laptop
+    attributes:
+      label: Laptop / machine
+      placeholder: "e.g. ThinkPad E14 Gen 8"
+    validations:
+      required: true
+
+  - type: input
+    id: headset
+    attributes:
+      label: Headset model
+      placeholder: "e.g. ALT Buds"
+    validations:
+      required: true
+
+  - type: input
+    id: distro
+    attributes:
+      label: Distro, kernel, BlueZ, PipeWire, WirePlumber
+      placeholder: "Fedora 45, 7.3.6, BlueZ 5.88, PipeWire 1.6.12, WirePlumber 0.5.19"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: codec
+    attributes:
+      label: Codec that ended up stable
+      options:
+        - sbc_xq
+        - sbc
+        - Other (describe below)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: before
+    attributes:
+      label: Did AAC actually fail before the fix?
+      description: Be honest — "AAC was fine, I just switched" is useful too.
+      options:
+        - Yes, stuttered on AAC and this fixed it
+        - Yes, but only under load / with Wi-Fi on
+        - No, AAC was already clean; I switched codec anyway
+        - Not sure, I never tested AAC
+    validations:
+      required: true
+
+  - type: dropdown
+    id: autoconnect
+    attributes:
+      label: Does the auto-connect service work for you?
+      options:
+        - Yes, connects at login with no manual step
+        - Yes, but only after a few seconds
+        - No, still must connect manually
+        - Did not try the service
+    validations:
+      required: true
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Wi-Fi band in use, RSSI, anything you had to tweak.
+    validations:
+      required: false
