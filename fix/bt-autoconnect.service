@@ -9,7 +9,10 @@ Type=oneshot
 RemainAfterExit=yes
 # Waits for the controller to power on, then connects trusted paired devices.
 ExecStart=%h/.local/bin/bt-autoconnect.sh
-Restart=no
+# A headset that is off at login is not a service failure; retry instead.
+Restart=on-failure
+RestartSec=30
+StartLimitIntervalSec=0
 
 [Install]
 WantedBy=default.target

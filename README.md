@@ -79,6 +79,34 @@ config pins `bluez5.codecs = [ sbc_xq msbc cvsd ]`:
 Keeping `msbc`/`cvsd` in the list matters: if you only allow `sbc_xq`, the
 headset **mic disappears** and call apps have no input device.
 
+### "It connects but there is no sound"
+
+This is the most misleading failure. A plain `bluetoothctl connect <MAC>` often
+brings the device up over **LE only**:
+
+```bash
+$ bluetoothctl info <MAC> | grep -E 'Connected|BREDR|LE\.'
+	Connected: yes
+	BREDR.Connected: no      # <-- audio bearer is NOT up
+	LE.Connected: yes
+```
+
+Bluetooth says "connected", GNOME shows it as connected, but BREDR — the bearer
+that carries A2DP — never came up, so no audio card and no sink exist. There is
+nothing to play into.
+
+Force the audio bearer by connecting the **Audio Sink UUID** instead:
+
+```bash
+bluetoothctl connect <MAC> 0000110b-0000-1000-8000-00805f9b34fb
+```
+
+That produces `BREDR.Connected: yes` and the card appears. `bt-autoconnect.sh`
+does this automatically: it verifies `BREDR.Connected`, and if it only got an LE
+link it disconnects and retries with the A2DP UUID.
+
+Always verify with `BREDR.Connected`, never with `Connected` alone.
+
 ### Not auto-connecting
 
 BlueZ's policy plugin only reconnects after a *link loss*, and the adapter
@@ -91,6 +119,40 @@ b false
 
 `bt-autoconnect.sh` handles this from the host side: on login it walks the
 paired devices and connects the trusted ones, with retries.
+
+### Controller resets (firmware reloads)
+
+If the adapter drops mid-stream and reloads firmware:
+
+```
+Bluetooth: hci0: Loading BT firmware: mediatek/mt7925/BT_RAM_CODE_MT7925_1_1_hdr.bin
+```
+
+check how many times it happened this boot:
+
+```bash
+journalctl -b -k | grep -c 'Loading BT firmware'
+```
+
+A handful at boot is normal. Repeated reloads during playback mean the
+controller is crashing. Worth doing, in this order:
+
+```bash
+# 1. Wi-Fi power save off (MT7925 shares one radio; this is the big one)
+nmcli con mod "<your-wifi>" 802-11-wireless.powersave 2
+nmcli con up "<your-wifi>"
+iw dev wlan0 get power_save     # expect: off
+
+# 2. Disable USB autosuspend for the Bluetooth side
+echo 'options btusb enable_autosuspend=N' | sudo tee /etc/modprobe.d/btusb-no-autosuspend.conf
+sudo modprobe -r btusb && sudo modprobe btusb
+```
+
+Note: on a NetworkManager system `iw dev wlan0 set power_save off` may fail with
+`Operation not permitted` because NM owns the interface — use `nmcli` above.
+
+If reloads continue with both applied, it is a firmware/driver issue: try the
+previous kernel, or wait for a newer `linux-firmware`.
 
 ## Verify it worked
 
